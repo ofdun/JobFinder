@@ -55,7 +55,9 @@ CREATE INDEX ON resources(run_id,component,at);
 CREATE INDEX ON windows(run_id,at);
 CREATE INDEX ON vus(run_id,at);
 CREATE INDEX ON requests(run_id);
-CREATE USER grafana WITH PASSWORD 'grafana';
+\getenv grafana_password GRAFANA_DB_PASSWORD
+CREATE USER grafana WITH PASSWORD :'grafana_password';
+\unset grafana_password
 GRANT CONNECT ON DATABASE metrics TO grafana;
 GRANT USAGE ON SCHEMA public TO grafana;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO grafana;

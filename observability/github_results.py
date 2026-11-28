@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+from configure import configure
 from import_results import import_results
 
 ROOT = Path(__file__).resolve().parent
@@ -122,6 +123,7 @@ def main():
         from observability import collect
         source = directory / 'suite'
         collect(extracted, source)
+        configure()
         subprocess.run(['docker', 'compose', '-p', args.project, '-f', str(ROOT / 'compose.yml'),
                         'up', '-d', '--wait', 'grafana', 'metrics-db'], check=True)
         import_results(source, destination.name, args.project)

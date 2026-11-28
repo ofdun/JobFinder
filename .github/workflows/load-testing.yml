@@ -186,7 +186,9 @@ jobs:
         run: python3 load-testing/pipeline.py collect --input .ci-load-inputs --output .ci-load-report/suite --profile "$LOAD_PROFILE" --repeats "$LOAD_REPEATS"
       - name: Подготовка Grafana
         if: hashFiles('.ci-load-report/suite/comparison.json') != ''
-        run: docker compose -p load-report -f observability/compose.yml up -d --wait grafana metrics-db
+        run: |
+          python3 observability/configure.py
+          docker compose -p load-report -f observability/compose.yml up -d --wait grafana metrics-db
       - name: Загрузка измерений
         if: hashFiles('.ci-load-report/suite/comparison.json') != ''
         env:
