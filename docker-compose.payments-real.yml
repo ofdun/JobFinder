@@ -1,0 +1,12 @@
+services:
+  backend:
+    environment:
+      PAYMENTS_ENABLED: 'true'
+      AI_SUBSCRIPTION_PRICE: ${AI_SUBSCRIPTION_PRICE:-499.00}
+      AI_SUBSCRIPTION_DAYS: ${AI_SUBSCRIPTION_DAYS:-30}
+      PAYMENTS_SUBSCRIPTION_RETURN_URL: ${PAYMENTS_SUBSCRIPTION_RETURN_URL:-http://localhost:8088/legacy/me/subscription}
+      YOOKASSA_BASE_URL: https://api.yookassa.ru/v3
+      PAYMENTS_CONFIRMATION_ORIGIN: https://yoomoney.ru
+      PAYMENTS_RETURN_URL: ${PAYMENTS_RETURN_URL:-http://localhost:8088/legacy/vacancies/}
+    env_file:
+      - ./.local/payments.env

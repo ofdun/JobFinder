@@ -1,3 +1,6 @@
+import { getAiSubscription } from '../../shared/api/paymentApi';
+import { ApiError } from '../../shared/api/httpClient';
+import { useSession } from '../../shared/session/sessionStore';
 import { useMemo, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
@@ -19,11 +22,17 @@ export function VacancyMatchingPage() {
   const params = useParams();
   const vacancyId = Number(params.id);
   const [maxAmount, setMaxAmount] = useState(20);
+  const session = useSession();
+  const subscription = useQuery({
+    queryKey: ['ai-subscription', session?.userId], queryFn: getAiSubscription,
+    refetchInterval: 15000, refetchOnMount: 'always',
+  });
 
   const query = useQuery({
-    queryKey: ['vacancy-matching', vacancyId, maxAmount],
+    queryKey: ['vacancy-matching', session?.userId, vacancyId, maxAmount],
     queryFn: () => getVacancyMatchingCandidates(vacancyId, maxAmount),
-    enabled: Number.isFinite(vacancyId),
+    enabled: Number.isFinite(vacancyId) && subscription.data?.active === true,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 402) && count < 1,
   });
 
   const vacancyQuery = useQuery({
@@ -32,16 +41,18 @@ export function VacancyMatchingPage() {
     enabled: Number.isFinite(vacancyId),
   });
 
+  const accessRequired = subscription.data?.active === false || (query.error instanceof ApiError && query.error.status === 402);
+  const canUse = subscription.data?.active === true && !accessRequired;
   const sortedCandidates = useMemo(
-    () => [...(query.data ?? [])].sort((left, right) => right.score - left.score),
-    [query.data],
+    () => [...(canUse ? query.data ?? [] : [])].sort((left, right) => right.score - left.score),
+    [query.data, canUse],
   );
 
   const resumeQueries = useQueries({
     queries: sortedCandidates.map((candidate) => ({
       queryKey: ['resume', candidate.id],
       queryFn: () => getResumeById(candidate.id),
-      enabled: query.isSuccess,
+      enabled: canUse && query.isSuccess,
     })),
   });
 
@@ -60,17 +71,26 @@ export function VacancyMatchingPage() {
             min={1}
             max={100}
             value={maxAmount}
+            disabled={!canUse}
             onChange={(event) => setMaxAmount(Number(event.target.value) || 1)}
           />
         </label>
         <Link to="/me/vacancies">К вакансиям</Link>
+        <Link to="/me/subscription">Подписка на ИИ</Link>
       </div>
 
-      {query.isLoading ? <QueryStateBlock variant="loading" message="Считаем matching..." /> : null}
-      {query.isError ? (
+      {subscription.isLoading && <p role="status">Проверяем подписку…</p>}
+      {subscription.isError && <QueryStateBlock variant="error" message="Не удалось проверить подписку." onRetry={() => subscription.refetch()} />}
+      {accessRequired && <section className="card">
+        <h2>Для ИИ-подбора нужна подписка</h2>
+        <p>Подписка открывает подбор кандидатов для всех ваших вакансий.</p>
+        <Link className="button" to="/me/subscription">Подключить подписку</Link>
+      </section>}
+      {canUse && query.isLoading ? <QueryStateBlock variant="loading" message="Подбираем кандидатов…" /> : null}
+      {!accessRequired && query.isError ? (
         <QueryStateBlock variant="error" message="Не удалось получить список кандидатов." onRetry={() => query.refetch()} />
       ) : null}
-      {query.data && query.data.length === 0 ? (
+      {canUse && query.data && query.data.length === 0 ? (
         <QueryStateBlock variant="empty" message="Подходящих кандидатов пока нет." />
       ) : null}
 

@@ -9,6 +9,7 @@ tasks.register<Test>("e2eTest") {
     testClassesDirs = testSourceSet.get().output.classesDirs
     classpath = testSourceSet.get().runtimeClasspath
     include("**/*E2E.class")
+    exclude("**/PaymentJourneyE2E.class")
     shouldRunAfter(tasks.named("integrationTest"))
 }
 
@@ -26,4 +27,26 @@ tasks.register<Test>("bddTest") {
     useJUnitPlatform {
         includeEngines("junit-platform-suite")
     }
+}
+
+listOf("Mock", "Real").forEach { mode ->
+    tasks.register<Test>("payments${mode}Test") {
+        group = "verification"
+        description = "Проверка интеграции ЮKassa: $mode."
+        testClassesDirs = testSourceSet.get().output.classesDirs
+        classpath = testSourceSet.get().runtimeClasspath
+        include("**/PaymentJourneyE2E.class")
+        systemProperty("payments.real", (mode == "Real").toString())
+        outputs.upToDateWhen { false }
+        doFirst {
+            if (mode == "Real") {
+                require(!System.getenv("YOOKASSA_SHOP_ID").isNullOrBlank()) { "Задайте YOOKASSA_SHOP_ID тестового магазина" }
+                require(System.getenv("YOOKASSA_SECRET_KEY")?.startsWith("test_") == true) { "Нужен тестовый YOOKASSA_SECRET_KEY" }
+            }
+        }
+    }
+}
+
+tasks.named("testAll") {
+    dependsOn(tasks.named("paymentsMockTest"))
 }

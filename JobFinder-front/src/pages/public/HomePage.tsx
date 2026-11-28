@@ -1,3 +1,4 @@
+import { getPromotions } from "../../shared/api/paymentApi";
 import { FormEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
@@ -29,6 +30,13 @@ function PublicHome() {
         sortBy: "publicationDate",
         sortDesc: true,
       }),
+  });
+  const vacancyIds = vacancies.data?.items.map(vacancy => vacancy.id) ?? [];
+  const promotions = useQuery({
+    queryKey: ["promotions", vacancyIds],
+    queryFn: () => getPromotions(vacancyIds),
+    enabled: vacancyIds.length > 0,
+    staleTime: 30000,
   });
   function search(event: FormEvent) {
     event.preventDefault();
@@ -134,7 +142,7 @@ function PublicHome() {
         )}
         <div className="featured-jobs">
           {vacancies.data?.items.map((vacancy) => (
-            <VacancyCard key={vacancy.id} vacancy={vacancy} />
+            <VacancyCard key={vacancy.id} vacancy={vacancy} promotedUntil={promotions.data?.[vacancy.id]} />
           ))}
         </div>
         {vacancies.data?.items.length === 0 && (

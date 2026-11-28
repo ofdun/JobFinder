@@ -55,6 +55,7 @@ export function EmployerHomePage() {
           </span>
         </Link>
       </div>
+      <p><Link to="/me/subscription">Подписка на ИИ-подбор кандидатов</Link></p>
       <section className="next-step">
         <div>
           <h2>Нужный человек может быть рядом.</h2>
