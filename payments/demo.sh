@@ -15,5 +15,6 @@ case "$mode" in
     ;;
   *) printf 'Использование: bash payments/demo.sh mock|real\n' >&2; exit 2 ;;
 esac
+python3 observability/configure.py
 docker compose -f docker-compose.yml -f "docker-compose.payments-${mode}.yml" up -d --build
 printf 'Сайт: http://localhost:8088/legacy/\n'
