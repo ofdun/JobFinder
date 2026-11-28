@@ -14,4 +14,4 @@ datasources:
     postgresVersion: 1500
     timescaledb: false
   secureJsonData:
-    password: grafana
+    password: $GRAFANA_DB_PASSWORD

@@ -41,7 +41,8 @@ services:
     environment:
       POSTGRES_DB: metrics
       POSTGRES_USER: metrics
-      POSTGRES_PASSWORD: metrics
+      POSTGRES_PASSWORD: ${METRICS_DB_PASSWORD:?}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?}
     volumes:
     - metrics_data:/var/lib/postgresql/data
     - ./schema.sql:/docker-entrypoint-initdb.d/10-metrics.sql:ro
@@ -56,6 +57,7 @@ services:
     ports:
     - 127.0.0.1:${GRAFANA_PORT:-3000}:3000
     environment:
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?}
       GF_AUTH_ANONYMOUS_ENABLED: 'true'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
       GF_USERS_ALLOW_SIGN_UP: 'false'
