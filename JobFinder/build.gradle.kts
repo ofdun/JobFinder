@@ -38,6 +38,7 @@ dependencies {
     testImplementation("io.cucumber:cucumber-junit-platform-engine:7.34.2")
     testImplementation("org.junit.platform:junit-platform-suite")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-starter-aspectj")
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("com.graphql-java:graphql-java")

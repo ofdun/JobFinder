@@ -2,9 +2,11 @@
 <configuration>
     <springProperty scope="context" name="LOG_FILE_PATH" source="logging.file.name" defaultValue="logs/jobfinder.log" />
 
+    <springProperty scope="context" name="INSTANCE" source="app.instance" defaultValue="standalone" />
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
             <providers>
+                <pattern><pattern>{"instance":"${INSTANCE}"}</pattern></pattern>
                 <timestamp>
                     <fieldName>timestamp</fieldName>
                 </timestamp>
@@ -40,6 +42,7 @@
 
         <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
             <providers>
+                <pattern><pattern>{"instance":"${INSTANCE}"}</pattern></pattern>
                 <timestamp>
                     <fieldName>timestamp</fieldName>
                 </timestamp>

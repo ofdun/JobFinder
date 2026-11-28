@@ -40,6 +40,12 @@ public class SecurityConfiguration {
                                                 "/api/v2/swagger-ui/**",
                                                 "/v3/api-docs/**")
                                         .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/health",
+                                                "/ready",
+                                                "/actuator/prometheus")
+                                        .permitAll()
                                         .requestMatchers("/error")
                                         .permitAll()
                                         .requestMatchers("/api/v1/auth/**", "/api/v2/auth/**")

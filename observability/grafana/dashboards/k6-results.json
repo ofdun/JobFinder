@@ -1,0 +1,278 @@
+{
+  "uid": "jobfinder-k6-results",
+  "title": "k6: результаты нагрузки",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "tags": [
+    "JobFinder",
+    "k6"
+  ],
+  "timezone": "browser",
+  "refresh": "",
+  "timepicker": {
+    "hidden": true
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Сохранённые результаты k6, 18 ноября 2026",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**20 виртуальных пользователей · 1800 вакансий · GET /api/v2/vacancies?offset=0&limit=20**\n\nИмпортированы реальные JSON-summary. Это агрегаты по прогонам, а не временной ряд. Графики не зависят от выбранного периода. Все основные измерения — **300 с**. Зеркало с пулом 20 повторно измерено 19.11.2026; прежний прерванный результат заменён. Прогревы показаны отдельно в таблице. Цель **p95 ≤ 500 мс не достигнута**. Первый основной прогон пересекался с другими локальными проверками; сравнение не является строго изолированным экспериментом."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Время ответа: среднее и p95",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "measurements"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "measurements"
+          },
+          "rawSql": "SELECT label AS \"Прогон\", (summary #>> '{metrics,http_req_duration,avg}')::double precision AS \"Среднее\", (summary #>> '{metrics,http_req_duration,p(95)}')::double precision AS \"p95\" FROM k6_results WHERE kind='measurement' ORDER BY sort_order",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Пропускная способность",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "measurements"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "measurements"
+          },
+          "rawSql": "SELECT label AS \"Прогон\", (summary #>> '{metrics,http_reqs,rate}')::double precision AS \"Запросов/с\" FROM k6_results WHERE kind='measurement' ORDER BY sort_order",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Ошибки HTTP",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "measurements"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "measurements"
+          },
+          "rawSql": "SELECT label AS \"Прогон\", (summary #>> '{metrics,http_req_failed,passes}')::double precision AS \"Ошибок\" FROM k6_results WHERE kind='measurement' ORDER BY sort_order",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Распределение запросов: ожидается 50 / 25 / 25%",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "measurements"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "measurements"
+          },
+          "rawSql": "SELECT label AS \"Прогон\", (summary #>> '{metrics,reads_primary,value}')::double precision * 100 AS \"Writer\", (summary #>> '{metrics,reads_read_1,value}')::double precision * 100 AS \"Reader 1\", (summary #>> '{metrics,reads_read_2,value}')::double precision * 100 AS \"Reader 2\" FROM k6_results WHERE kind='measurement' ORDER BY sort_order",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "stacking": "normal"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Все прогоны, включая прогрев",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "measurements"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "measurements"
+          },
+          "rawSql": "SELECT label AS \"Прогон\",CASE kind WHEN 'warmup' THEN 'Прогрев' ELSE 'Измерение' END AS \"Тип\",(metadata->>'actual_duration_seconds')::double precision AS \"Длительность, с\",(metadata->>'vus')::double precision AS \"VU\",(summary #>> '{metrics,http_reqs,count}')::double precision AS \"Запросы\",(summary #>> '{metrics,http_reqs,rate}')::double precision AS \"RPS\",(summary #>> '{metrics,http_req_duration,p(95)}')::double precision AS \"p95, мс\",(summary #>> '{metrics,http_req_duration,p(99)}')::double precision AS \"p99, мс\",(summary #>> '{metrics,http_req_failed,value}')::double precision * 100 AS \"Ошибки, %\",metadata->>'status' AS \"Результат\" FROM k6_results ORDER BY sort_order",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md"
+      }
+    }
+  ]
+}
