@@ -9,6 +9,10 @@
 **/*.log
 **/.DS_Store
 
+!JobFinder/build/
+JobFinder/build/*
+!JobFinder/build/libs/
+JobFinder/build/libs/*
 !JobFinder/build/libs/*SNAPSHOT.jar
 
 

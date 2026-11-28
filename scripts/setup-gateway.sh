@@ -9,7 +9,10 @@ fi
 if ! grep -q '^AUTH_ENCRYPTION_KEY=.' JobFinder/.env; then
     printf '\nAUTH_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> JobFinder/.env
 fi
-mkdir -p .local/gateway
+mkdir -p .local/gateway .local/database
+for name in reader_password replication_password; do
+    if [ ! -s ".local/database/$name" ]; then openssl rand -hex 32 > ".local/database/$name"; fi
+done
 if [ -s .local/gateway/admin.htpasswd ]; then
     echo "Существующие учётные данные сохранены."
     exit 0

@@ -12,6 +12,7 @@ import uuid
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--base-url', default='http://127.0.0.1:8080')
 parser.add_argument('--location-query', default='Moscow', help='Search term in the seeded location catalogue')
+parser.add_argument('--skip-graphql', action='store_true', help='For gateways that intentionally expose REST only')
 args = parser.parse_args()
 base = args.base_url.rstrip('/')
 api = '/api/v2'
@@ -20,7 +21,8 @@ cleanup = []
 
 def request(method, path, expected=200, body=None, token=None, accept="application/json"):
     global checks
-    headers = {'Accept': accept}
+    origin = urllib.parse.urlsplit(base)
+    headers = {'Accept': accept, 'Origin': f'{origin.scheme}://{origin.netloc}'}
     if body is not None:
         headers['Content-Type'] = 'application/json'
     if token:
@@ -125,13 +127,15 @@ try:
     call('DELETE', draft_path, token=employer['token'], expected=204)
     legacy, _ = request('GET', '/api/v1/vacancies/search?limit=1')
     assert isinstance(legacy['items'], list)
-    graphql, _ = request('POST', api, body={'query': 'query ContractCheck { categories { id name } }', 'operationName': 'ContractCheck'}, accept='application/graphql-response+json')
-    assert not graphql.get('errors') and graphql['data']['categories']
+    if not args.skip_graphql:
+        graphql, _ = request('POST', api, body={'query': 'query ContractCheck { categories { id name } }', 'operationName': 'ContractCheck'}, accept='application/graphql-response+json')
+        assert not graphql.get('errors') and graphql['data']['categories']
     ui, _ = request('GET', api + '/docs', accept='text/html')
     assert b'swagger' in ui.lower()
     contract, _ = request('GET', api + '/openapi.yml', accept='*/*')
     assert b'/api/v2/auth/login:' in contract and b'/api/v2/auth/applicant/login:' not in contract
-    print(f'PASS: {checks} real HTTP checks on {base}; role selection, refresh rotation, collections, status PUT, draft restoration, v1, GraphQL and Swagger.')
+    graphql_status = 'skipped' if args.skip_graphql else 'checked'
+    print(f'PASS: {checks} real HTTP checks on {base}; role selection, refresh rotation, collections, status PUT, draft restoration, v1 and Swagger; GraphQL {graphql_status}.')
 finally:
     errors = []
     for resource, identity, actor in reversed(cleanup):

@@ -62,3 +62,14 @@ GRANT CONNECT ON DATABASE metrics TO grafana;
 GRANT USAGE ON SCHEMA public TO grafana;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO grafana;
 ALTER USER grafana SET default_transaction_read_only=on;
+
+-- Imported historical k6 summaries; independent of the existing test suites.
+CREATE TABLE IF NOT EXISTS k6_results (
+    run_key TEXT PRIMARY KEY,
+    sort_order INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    metadata JSONB NOT NULL,
+    summary JSONB NOT NULL
+);
+GRANT SELECT ON k6_results TO grafana;
