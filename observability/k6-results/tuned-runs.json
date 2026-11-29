@@ -1,0 +1,48 @@
+[
+  {
+    "name": "main-warm",
+    "started": "2026-11-18T15:54:50.438446+00:00",
+    "finished": "2026-11-18T15:55:23.802439+00:00",
+    "exit_code": 99,
+    "vus": 20,
+    "duration": "30s",
+    "writer_max_connections": 20,
+    "reader_max_connections": 5,
+    "actual_duration_seconds": 30.337945346
+  },
+  {
+    "name": "mirror-warm",
+    "started": "2026-11-19T06:51:13.135597+00:00",
+    "finished": "2026-11-19T06:51:47.184842+00:00",
+    "exit_code": 99,
+    "vus": 20,
+    "duration": "30s",
+    "writer_max_connections": 20,
+    "reader_max_connections": 5,
+    "actual_duration_seconds": 30.506930723999997,
+    "note": "Full repeat on 2026-11-19 with current NGINX configuration without upstream zone; previous summary archived."
+  },
+  {
+    "name": "main-tuned",
+    "started": "2026-11-18T15:55:56.166253+00:00",
+    "finished": "2026-11-18T16:01:01.659742+00:00",
+    "exit_code": 99,
+    "vus": 20,
+    "duration": "300s",
+    "writer_max_connections": 20,
+    "reader_max_connections": 5,
+    "actual_duration_seconds": 300.444832437
+  },
+  {
+    "name": "mirror-tuned",
+    "started": "2026-11-19T06:51:47.187583+00:00",
+    "finished": "2026-11-19T06:56:50.299072+00:00",
+    "exit_code": 99,
+    "vus": 20,
+    "duration": "300s",
+    "writer_max_connections": 20,
+    "reader_max_connections": 5,
+    "actual_duration_seconds": 300.163318371,
+    "note": "Full repeat on 2026-11-19 with current NGINX configuration without upstream zone; previous summary archived."
+  }
+]

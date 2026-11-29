@@ -41,6 +41,12 @@ public class SecurityConfiguration {
                                                 "/v3/api-docs/**")
                                         .permitAll()
                                         .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/health",
+                                                "/ready",
+                                                "/actuator/prometheus")
+                                        .permitAll()
+                                        .requestMatchers(
                                                 HttpMethod.POST,
                                                 "/api/v1/payments/notifications",
                                                 "/api/v2/payments/notifications")

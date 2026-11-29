@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-11-18T15:50:52.291135+00:00",
+  "vus": 20,
+  "duration_seconds": 300,
+  "request": "GET /api/v2/vacancies?offset=0&limit=20",
+  "vacancies": 1800,
+  "docker_cpus": 12,
+  "docker_memory_bytes": 8219123712,
+  "writer_max_connections": 5,
+  "reader_max_connections": 5,
+  "weights": [
+    2,
+    1,
+    1
+  ],
+  "notes": "Main baseline overlapped local formatting checks and a browser smoke check. Shared development machine; these are local measurements, not a production capacity guarantee."
+}
