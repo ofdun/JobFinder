@@ -34,6 +34,173 @@ tags:
     description: Справочник локаций
 
 paths:
+  /api/v2/payments/subscription/offer:
+    get:
+      tags: [Payments]
+      summary: Стоимость подписки на ИИ-подбор
+      operationId: getAiSubscriptionOffer
+      security: []
+      responses:
+        '200':
+          description: Тестовый тариф 499 ₽ на 30 дней
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: {type: boolean}
+                  amount: {type: string}
+                  days: {type: integer}
+                  currency: {type: string, const: RUB}
+                  test: {type: boolean, const: true}
+  /api/v2/payments/subscription:
+    get:
+      tags: [Payments]
+      summary: Подписка текущего работодателя
+      operationId: getAiSubscription
+      responses:
+        '200':
+          description: Состояние подписки
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, activeUntil]
+                properties:
+                  active: {type: boolean}
+                  activeUntil: {type: [string, 'null'], format: date-time}
+        '403': {description: Доступно только работодателю}
+    post:
+      tags: [Payments]
+      summary: Купить или продлить подписку на ИИ-подбор
+      description: Одноразовая оплата. 30 дней добавляются к оставшемуся сроку, при отсутствии активной подписки — с момента подтверждения оплаты. Автоматического списания нет.
+      operationId: createAiSubscriptionPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [requestId]
+              properties:
+                requestId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Платёж за подписку
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PromotionPayment'}
+        '403': {description: Доступно только работодателю}
+        '409': {description: Ключ использован для другой покупки или устарел}
+        '502': {description: Ошибка платёжного сервиса}
+        '503': {description: Оплата недоступна}
+        '504': {description: Таймаут платёжного сервиса}
+  /api/v2/payments:
+    post:
+      tags: [Payments]
+      summary: Создать тестовый платёж за выделение своей вакансии
+      operationId: createPromotionPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [vacancyId, requestId]
+              properties:
+                vacancyId: {type: integer, format: int64, minimum: 1}
+                requestId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Платёж создан или возвращён по ключу повторного запроса
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PromotionPayment'}
+        '403': {description: Вакансия не принадлежит работодателю}
+        '409': {description: Ключ использован для другой вакансии или устарел}
+        '502': {description: Ошибка платёжного сервиса}
+        '503': {description: Оплата недоступна}
+        '504': {description: Таймаут платёжного сервиса}
+  /api/v2/payments/{id}:
+    get:
+      tags: [Payments]
+      summary: Проверить статус своего платежа через ЮKassa
+      operationId: getPromotionPayment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Статус платежа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PromotionPayment'}
+        '403': {description: Нет доступа}
+        '404': {description: Платёж не найден}
+  /api/v2/payments/offer:
+    get:
+      tags: [Payments]
+      summary: Цена и срок выделения вакансии
+      operationId: getPromotionOffer
+      security: []
+      responses:
+        '200':
+          description: Условия тестовой оплаты
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, amount, days, currency, test]
+                properties:
+                  enabled: {type: boolean}
+                  amount: {type: string}
+                  days: {type: integer}
+                  currency: {type: string, const: RUB}
+                  test: {type: boolean, const: true}
+  /api/v2/payments/promotions:
+    get:
+      tags: [Payments]
+      summary: Сроки активного выделения вакансий
+      operationId: getPromotions
+      security: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          schema: {type: string, pattern: '^[0-9]+(,[0-9]+)*$'}
+      responses:
+        '200':
+          description: Идентификатор вакансии и срок выделения
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {type: string, format: date-time}
+  /api/v2/payments/notifications:
+    post:
+      tags: [Payments]
+      summary: Получить уведомление и перепроверить платёж у провайдера
+      operationId: paymentNotification
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object]
+              properties:
+                object:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200': {description: Уведомление обработано}
   /api/v2/auth/security:
     get:
       tags: [Auth]
@@ -1758,6 +1925,8 @@ paths:
                     resume:
                       href: /api/v2/resumes/20
                       method: GET
+        '402':
+          description: Нужна активная подписка на ИИ-подбор (SUBSCRIPTION_REQUIRED)
         '400':
           $ref: '#/components/responses/BadRequest'
         '503':
@@ -1769,7 +1938,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
       operationId: getMatchingVacanciesVacancyIdCandidates
-      description: Доступно работодателю-владельцу вакансии.
+      description: Доступно работодателю-владельцу вакансии с действующей подпиской на ИИ-подбор.
   /api/v2/vacancies/{id}/drafts:
     get:
       tags:
@@ -1942,6 +2111,17 @@ components:
       bearerFormat: JWT
 
   schemas:
+    PromotionPayment:
+      type: object
+      required: [id, product, vacancyId, status, amount]
+      properties:
+        id: {type: string, format: uuid}
+        product: {type: string, enum: [VACANCY_PROMOTION, AI_SUBSCRIPTION]}
+        vacancyId: {type: integer, format: int64}
+        status: {type: string, enum: [creating, pending, waiting_for_capture, succeeded, canceled]}
+        amount: {type: string}
+        confirmationUrl: {type: [string, 'null']}
+        promotedUntil: {type: [string, 'null'], format: date-time}
     AuthenticationChallenge:
       type: object
       additionalProperties: false

@@ -2096,3 +2096,13 @@ label.inline-checkbox input[type="checkbox"] {
     height: 33px;
   }
 }
+
+.promotion-panel { margin-top: 24px; }
+.promotion-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.promotion-actions > button, .promotion-actions > a { min-height: 44px; white-space: normal; }
+.job-card-promoted { border: 2px solid var(--accent, #526a42); }
+.promotion-label { font-weight: 600; }
+@media (max-width: 600px) {
+  .promotion-actions { align-items: stretch; flex-direction: column; }
+  .promotion-actions > button, .promotion-actions > a { width: 100%; text-align: center; }
+}

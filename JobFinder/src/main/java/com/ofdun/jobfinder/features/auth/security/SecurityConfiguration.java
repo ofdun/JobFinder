@@ -46,6 +46,20 @@ public class SecurityConfiguration {
                                                 "/ready",
                                                 "/actuator/prometheus")
                                         .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/v1/payments/notifications",
+                                                "/api/v2/payments/notifications")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/v1/payments/offer",
+                                                "/api/v1/payments/subscription/offer",
+                                                "/api/v2/payments/subscription/offer",
+                                                "/api/v2/payments/offer",
+                                                "/api/v1/payments/promotions",
+                                                "/api/v2/payments/promotions")
+                                        .permitAll()
                                         .requestMatchers("/error")
                                         .permitAll()
                                         .requestMatchers("/api/v1/auth/**", "/api/v2/auth/**")

@@ -10,6 +10,7 @@ import {
   formatVacancyStatus,
   toHumanTitle,
 } from "../../shared/lib/format";
+import { PaymentPanel } from "../../shared/ui/PaymentPanel";
 import { useSession } from "../../shared/session/sessionStore";
 import { QueryStateBlock } from "../../shared/ui/QueryStateBlock";
 
@@ -84,6 +85,7 @@ export function VacancyDetailsPage() {
           ) : null}
         </article>
       ) : null}
+      {query.data && session?.role === "employer" && session.userId === query.data.employerId && <PaymentPanel key={vacancyId} vacancyId={vacancyId} employerId={session.userId} />}
     </main>
   );
 }

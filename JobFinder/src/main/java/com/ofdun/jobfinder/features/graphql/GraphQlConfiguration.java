@@ -88,6 +88,7 @@ public class GraphQlConfiguration {
             case "FORBIDDEN" -> "Access denied";
             case "NOT_FOUND" -> "Resource not found";
             case "CONFLICT" -> "Resource conflict";
+            case "SUBSCRIPTION_REQUIRED" -> "Для ИИ-подбора нужна активная подписка";
             case "BAD_USER_INPUT" -> "Invalid input";
             case "SERVICE_UNAVAILABLE" -> "Service unavailable";
             default -> "Internal server error";

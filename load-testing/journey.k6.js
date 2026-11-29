@@ -1,4 +1,5 @@
 import http from 'k6/http';
+import crypto from 'k6/crypto';
 import exec from 'k6/execution';
 import { check, sleep } from 'k6';
 import { Counter, Gauge, Rate, Trend } from 'k6/metrics';
@@ -41,7 +42,8 @@ function phase() {
 
 function request(method, path, name, token, payload, status, valid = () => true, bad = false) {
   const current = phase();
-  const response = http.request(method, base + '/api/v1' + path,
+  const url = path.startsWith('/checkout/') ? 'http://payment-mock:8090' + path : base + '/api/v1' + path;
+  const response = http.request(method, url,
     payload === null ? null : JSON.stringify(payload), {
       timeout: `${plan.request_timeout_seconds}s`,
       responseCallback: http.expectedStatuses(status),
@@ -61,6 +63,7 @@ function request(method, path, name, token, payload, status, valid = () => true,
 }
 
 export default function () {
+  if (plan.payments) return paymentJourney();
   if (exec.vu.idInTest === 1 && exec.vu.iterationInScenario === 0) started.add(exec.scenario.startTime);
   const id = 1000 + exec.vu.idInTest;
   let application = null;
@@ -112,4 +115,36 @@ export default function () {
 
 export function handleSummary(data) {
   return { '/results/k6-summary.json': JSON.stringify(data, null, 2) };
+}
+
+function paymentJourney() {
+  if (exec.vu.idInTest === 1 && exec.vu.iterationInScenario === 0) started.add(exec.scenario.startTime);
+  let finished = false;
+  try {
+    const auth = request('POST', '/auth/employer/login', 'login', null,
+      { email: `load-employer-${exec.vu.idInTest}@example.test`, password: 'load-password' }, 200,
+      body => typeof body?.accessToken === 'string');
+    if (!auth.ok) return;
+    const token = auth.value.accessToken;
+    const vacancyId = 1000 + exec.vu.idInTest;
+    sleep(plan.think_seconds / 3);
+    if (!request('GET', `/vacancies/${vacancyId}`, 'vacancy', token, null, 200).ok) return;
+    const hex = crypto.md5(crypto.randomBytes(16), 'hex');
+    const requestId = `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20)}`;
+    const created = request('POST', '/payments', 'create_payment', token, { vacancyId, requestId }, 200,
+      body => body?.status === 'pending');
+    if (!created.ok) return;
+    const providerId = created.value.confirmationUrl.split('/').pop();
+    if (!request('POST', `/checkout/${providerId}?outcome=succeeded`, 'confirm_payment', null, null, 303).ok) return;
+    sleep(plan.think_seconds / 3);
+    const paid = request('GET', `/payments/${created.value.id}`, 'payment_status', token, null, 200,
+      body => body?.status === 'succeeded' && Boolean(body?.promotedUntil));
+    const visible = request('GET', `/payments/promotions?ids=${vacancyId}`, 'promotion', token, null, 200,
+      body => Boolean(body?.[vacancyId]));
+    finished = paid.ok && visible.ok;
+    if (finished) completed.add(1, { phase: phase().kind, stage: phase().name });
+  } finally {
+    if (!finished) interrupted.add(1, { phase: phase().kind, stage: phase().name });
+    sleep(plan.think_seconds / 3);
+  }
 }

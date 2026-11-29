@@ -35,6 +35,8 @@ def prepare_images(output, skip_build):
         if not skip_build:
             docker('build', '-t', IMAGES['backend'], '-f', ROOT / 'Dockerfile', REPOSITORY, stdout=log, stderr=log)
             docker('build', '-t', IMAGES['monitor'], '-f', ROOT / 'Monitor.Dockerfile', ROOT, stdout=log, stderr=log)
+        if 'payment-mock' in IMAGES and not skip_build:
+            docker('build', '-t', IMAGES['payment-mock'], REPOSITORY / 'payments/mock', stdout=log, stderr=log)
         for name, image in IMAGES.items():
             try:
                 inspect('image', image)
@@ -165,15 +167,31 @@ def run_one(directory, plan, images, cpus, index, machine=None, observation=None
                 docker('start', containers['collector'], capture_output=True)
                 environment.update({
                     'TRACING_ENDPOINT': 'http://collector:4318/v1/traces'})
+        if plan.get('payments'):
+            create('payment-mock', images['payment-mock'], '128m', extra=(
+                '-e', 'MOCK_PUBLIC_URL=http://payment-mock:8090'))
+            docker('start', containers['payment-mock'], capture_output=True)
+            deadline = time.monotonic() + 30
+            while subprocess.run(['docker', 'exec', containers['payment-mock'], 'python', '-c',
+                                  "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"], capture_output=True).returncode:
+                if time.monotonic() > deadline:
+                    raise TimeoutError('Payment mock readiness failed')
+                time.sleep(1)
+            environment.update(PAYMENTS_ENABLED='true', YOOKASSA_BASE_URL='http://payment-mock:8090/v3',
+                               YOOKASSA_SHOP_ID='mock-shop', YOOKASSA_SECRET_KEY='test_mock',
+                               PAYMENTS_CONFIRMATION_ORIGIN='http://payment-mock:8090')
         extra = []
         for key, value in environment.items():
             extra += ['-e', key + '=' + value]
-        manifest['application_settings'] = {key: value for key, value in environment.items() if key not in ('JWT_SECRET', 'DB_PASSWORD')}
+        manifest['application_settings'] = {key: value for key, value in environment.items() if key not in ('JWT_SECRET', 'DB_PASSWORD', 'YOOKASSA_SECRET_KEY')}
         create('backend', run_images['backend'], '768m', extra=extra)
         docker('start', containers['backend'], capture_output=True)
         wait_for_backend(containers['backend'])
         with (ROOT / 'seed.sql').open() as source, (directory / 'seed.log').open('w') as log:
             docker('exec', '-i', containers['postgres'], 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'test', '-d', 'test', stdin=source, stdout=log, stderr=log)
+        if plan.get('payments'):
+            with (REPOSITORY / 'payments/seed.sql').open() as source:
+                docker('exec', '-i', containers['postgres'], 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'test', '-d', 'test', stdin=source, capture_output=True)
         points = {'points': [{'id': 1000 + i, 'vector': [1.0] + [0.0] * 1023} for i in range(1, 1025)]}
         response = docker('exec', '-i', containers['backend'], 'curl', '-fsS', '--max-time', '60',
                           '-X', 'PUT', '-H', 'Content-Type: application/json', '--data-binary', '@-',
@@ -201,6 +219,12 @@ def run_one(directory, plan, images, cpus, index, machine=None, observation=None
                 except subprocess.TimeoutExpired:
                     print(f'{index}: {plan["profile"]}, running; {max(0, deadline - time.monotonic() - 90):.0f}s planned remaining', flush=True)
         info = inspect('container', containers['generator'])
+        if plan.get('payments'):
+            stats = docker('exec', containers['payment-mock'], 'python', '-c',
+                           "import urllib.request; print(urllib.request.urlopen('http://localhost:8090/__admin/stats').read().decode())", capture_output=True)
+            write_json(directory / 'payment-requests.json', json.loads(stats.stdout))
+            if json.loads(stats.stdout)['payments'] == 0:
+                raise RuntimeError('Load did not reach payment mock')
         manifest['exit_code'] = info['State']['ExitCode']
         manifest['status'] = 'complete' if manifest['exit_code'] in (0, 99) else 'failed'
         manifest['thresholds_passed'] = manifest['exit_code'] == 0
@@ -253,7 +277,12 @@ def main():
     parser.add_argument('--application-cpus', default='0,1')
     parser.add_argument('--generator-cpus', default='2,3')
     parser.add_argument('--monitor-cpus', default='4')
+    parser.add_argument('--payments', action='store_true')
     args = parser.parse_args()
+    if args.payments:
+        if args.profile != 'soak' or args.stable_vus > 1000:
+            parser.error('Payments require soak and at most 1000 users')
+        IMAGES['payment-mock'] = 'jobfinder-payment-mock:local'
     cpus = cpu_layout(args.application_cpus, args.generator_cpus, args.monitor_cpus)
     if args.repeat < 1:
         parser.error('repeat must be positive')
@@ -261,6 +290,9 @@ def main():
     plans = [make_plan(name, args.smoke, args.stable_vus,
                        min(args.peak_vus, 8) if args.smoke else args.peak_vus,
                        args.soak_seconds, args.recovery_seconds) for name in profiles]
+    if args.payments:
+        for plan in plans:
+            plan['payments'] = True
     info = json.loads(docker('info', '--format', '{{json .}}', capture_output=True).stdout)
     if max(int(cpu) for group in cpus.values() for cpu in group.split(',')) >= info['NCPU']:
         parser.error('Not enough Docker VM CPUs for disjoint CPU sets')

@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: ЮKassa — контракт интеграции JobFinder
+  version: '1.0'
+  description: Подмножество официального API v3 для тестового магазина. Сумма и order_id проверяются сервером JobFinder.
+externalDocs:
+  url: https://yookassa.ru/developers/api
+servers:
+  - url: https://api.yookassa.ru/v3
+  - url: http://localhost:8090/v3
+security:
+  - shop: []
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      parameters:
+        - name: Idempotence-Key
+          in: header
+          required: true
+          schema: {type: string, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, capture, confirmation, metadata, description]
+              properties:
+                amount: {$ref: '#/components/schemas/Amount'}
+                capture: {type: boolean, const: true}
+                description: {type: string}
+                metadata:
+                  type: object
+                  required: [order_id]
+                  properties:
+                    order_id: {type: string}
+                confirmation:
+                  type: object
+                  required: [type, return_url]
+                  properties:
+                    type: {type: string, const: redirect}
+                    return_url: {type: string, format: uri}
+      responses:
+        '200':
+          description: Созданный платёж
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {description: Ошибка параметров}
+        '401': {description: Неверные данные магазина}
+        '429': {description: Превышен лимит запросов}
+        '500': {description: Ошибка провайдера; повторять с тем же ключом}
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Актуальный платёж
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '404': {description: Платёж не найден}
+components:
+  securitySchemes:
+    shop:
+      type: http
+      scheme: basic
+  schemas:
+    Amount:
+      type: object
+      required: [value, currency]
+      properties:
+        value: {type: string, pattern: '^[0-9]+\.[0-9]{2}$'}
+        currency: {type: string, const: RUB}
+    Payment:
+      type: object
+      required: [id, status, amount, paid, test, metadata]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [pending, waiting_for_capture, succeeded, canceled]}
+        amount: {$ref: '#/components/schemas/Amount'}
+        paid: {type: boolean}
+        test: {type: boolean}
+        metadata:
+          type: object
+          properties:
+            order_id: {type: string}
+        confirmation:
+          type: object
+          properties:
+            type: {type: string, const: redirect}
+            confirmation_url: {type: string, format: uri}

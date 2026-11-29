@@ -1,3 +1,4 @@
+import { getPromotions } from "../../shared/api/paymentApi";
 import { VacancyCard } from "../../shared/ui/VacancyCard";
 import { Icon } from "../../shared/ui/Icon";
 import { useQuery } from "@tanstack/react-query";
@@ -194,6 +195,13 @@ export function VacancySearchPage() {
     },
   });
 
+  const vacancyIds = query.data?.items.map(vacancy => vacancy.id) ?? [];
+  const promotions = useQuery({
+    queryKey: ["promotions", vacancyIds],
+    queryFn: () => getPromotions(vacancyIds),
+    enabled: vacancyIds.length > 0,
+    staleTime: 30000,
+  });
   const skillsQuery = useQuery({
     queryKey: ["skills"],
     queryFn: getSkills,
@@ -260,7 +268,7 @@ export function VacancySearchPage() {
           </div>
           <div className="list">
             {query.data?.items.map((vacancy) => (
-              <VacancyCard key={vacancy.id} vacancy={vacancy} />
+              <VacancyCard key={vacancy.id} vacancy={vacancy} promotedUntil={promotions.data?.[vacancy.id]} />
             ))}
           </div>
 

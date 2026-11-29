@@ -1,0 +1,26 @@
+services:
+  payment-mock:
+    build: ./payments/mock
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      MOCK_PUBLIC_URL: http://localhost:8090
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  backend:
+    environment:
+      PAYMENTS_ENABLED: 'true'
+      AI_SUBSCRIPTION_PRICE: ${AI_SUBSCRIPTION_PRICE:-499.00}
+      AI_SUBSCRIPTION_DAYS: ${AI_SUBSCRIPTION_DAYS:-30}
+      PAYMENTS_SUBSCRIPTION_RETURN_URL: ${PAYMENTS_SUBSCRIPTION_RETURN_URL:-http://localhost:8088/legacy/me/subscription}
+      YOOKASSA_BASE_URL: http://payment-mock:8090/v3
+      YOOKASSA_SHOP_ID: mock-shop
+      YOOKASSA_SECRET_KEY: test_mock
+      PAYMENTS_CONFIRMATION_ORIGIN: http://localhost:8090
+      PAYMENTS_RETURN_URL: http://localhost:8088/legacy/vacancies/
+    depends_on:
+      payment-mock:
+        condition: service_healthy

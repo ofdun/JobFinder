@@ -9,9 +9,11 @@ import {
 } from "../lib/format";
 import { Icon } from "./Icon";
 
-export function VacancyCard({ vacancy }: { vacancy: Vacancy }) {
+export function VacancyCard({ vacancy, promotedUntil }: { vacancy: Vacancy; promotedUntil?: string }) {
+  const active = Boolean(promotedUntil && Date.parse(promotedUntil) > Date.now());
   return (
-    <article className="card job-card">
+    <article className={`card job-card${active ? " job-card-promoted" : ""}`}>
+      {active && <span className="promotion-label">Продвигается</span>}
       <div className="job-card-top">
         <span className="job-mark">
           <Icon name="briefcase" size={24} />

@@ -1,3 +1,4 @@
+import { SubscriptionPage } from "../pages/employer/SubscriptionPage";
 import { HomePage } from "../pages/public/HomePage";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAuth } from "./guards/RequireAuth";
@@ -65,6 +66,7 @@ export function AppRouter() {
             element={<Navigate to="/me/employer" replace />}
           />
           <Route path="/me/vacancies" element={<EmployerVacanciesPage />} />
+          <Route path="/me/subscription" element={<SubscriptionPage />} />
           <Route path="/me/resumes/search" element={<ResumeSearchPage />} />
           <Route path="/me/vacancies/new" element={<CreateVacancyPage />} />
           <Route path="/me/vacancies/:id/edit" element={<EditVacancyPage />} />

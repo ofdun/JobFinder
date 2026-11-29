@@ -26,6 +26,7 @@ class BasicMatchingServiceTest {
     @Mock private VectorResumeRepository vectorResumeRepository;
 
     @Mock private AiClient aiClient;
+    @Mock private com.ofdun.jobfinder.features.payments.AiSubscriptionService subscriptions;
 
     @InjectMocks private BasicMatchingService matchingService;
 
@@ -56,22 +57,30 @@ class BasicMatchingServiceTest {
     }
 
     @Test
-    void findSuitableCandidates_whenVacancyRepositoryReturnsEmpty_thenReturnEmptyList() {
-        Long vacancyId = 1L;
-        Integer maxAmount = 5;
-        when(vacancyRepository.getVacancyById(vacancyId)).thenReturn(Optional.empty());
-        when(aiClient.getEmbedding("Optional.empty")).thenReturn(List.of());
-        when(vectorResumeRepository.getMostSimilarResumes(List.of(), maxAmount))
-                .thenReturn(List.of());
+    void missingVacancyDoesNotCallAi() {
+        when(vacancyRepository.getVacancyById(1L)).thenReturn(Optional.empty());
+        var error =
+                assertThrows(
+                        com.ofdun.jobfinder.features.api.ApiFailure.class,
+                        () -> matchingService.findSuitableCandidates(1L, 5));
+        assertEquals(404, error.getStatus());
+        verifyNoInteractions(aiClient, vectorResumeRepository, subscriptions);
+    }
 
-        List<MatchResultModel> result =
-                matchingService.findSuitableCandidates(vacancyId, maxAmount);
-
-        assertTrue(result.isEmpty());
-        verify(vacancyRepository).getVacancyById(vacancyId);
-        verify(aiClient).getEmbedding("Optional.empty");
-        verify(vectorResumeRepository).getMostSimilarResumes(List.of(), maxAmount);
-        verifyNoMoreInteractions(vacancyRepository, aiClient, vectorResumeRepository);
+    @Test
+    void unpaidEmployerCannotReachAiOrVectorSearch() {
+        var vacancy = new VacancyModel();
+        vacancy.setEmployerId(42L);
+        when(vacancyRepository.getVacancyById(1L)).thenReturn(Optional.of(vacancy));
+        doThrow(
+                        new com.ofdun.jobfinder.features.api.ApiFailure(
+                                "SUBSCRIPTION_REQUIRED", 402, "Subscription required"))
+                .when(subscriptions)
+                .requireActive(42);
+        assertThrows(
+                com.ofdun.jobfinder.features.api.ApiFailure.class,
+                () -> matchingService.findSuitableCandidates(1L, 5));
+        verifyNoInteractions(aiClient, vectorResumeRepository);
     }
 
     @Test
@@ -83,8 +92,9 @@ class BasicMatchingServiceTest {
         List<MatchResultModel> expectedResults = List.of(mock(MatchResultModel.class));
 
         when(vacancyRepository.getVacancyById(vacancyId)).thenReturn(Optional.of(mockVacancy));
+        when(mockVacancy.getEmployerId()).thenReturn(42L);
         when(mockVacancy.toString()).thenReturn("vacancyString");
-        when(aiClient.getEmbedding("Optional[vacancyString]")).thenReturn(mockEmbedding);
+        when(aiClient.getEmbedding("vacancyString")).thenReturn(mockEmbedding);
         when(vectorResumeRepository.getMostSimilarResumes(mockEmbedding, maxAmount))
                 .thenReturn(expectedResults);
 
@@ -92,8 +102,9 @@ class BasicMatchingServiceTest {
                 matchingService.findSuitableCandidates(vacancyId, maxAmount);
 
         assertEquals(expectedResults, actualResults);
+        verify(subscriptions).requireActive(42);
         verify(vacancyRepository).getVacancyById(vacancyId);
-        verify(aiClient).getEmbedding("Optional[vacancyString]");
+        verify(aiClient).getEmbedding("vacancyString");
         verify(vectorResumeRepository).getMostSimilarResumes(mockEmbedding, maxAmount);
         verifyNoMoreInteractions(vacancyRepository, aiClient, vectorResumeRepository);
     }

@@ -17,6 +17,7 @@ public class BasicMatchingService implements MatchingService {
     private final VacancyRepository vacancyRepository;
     private final VectorResumeRepository vectorResumeRepository;
     private final AiClient aiClient;
+    private final com.ofdun.jobfinder.features.payments.AiSubscriptionService subscriptions;
 
     @Override
     @Observed(
@@ -34,7 +35,14 @@ public class BasicMatchingService implements MatchingService {
     }
 
     private List<Float> getVacancyEmbedding(@NonNull Long vacancyId) {
-        var vacancy = vacancyRepository.getVacancyById(vacancyId);
+        var vacancy =
+                vacancyRepository
+                        .getVacancyById(vacancyId)
+                        .orElseThrow(
+                                () ->
+                                        new com.ofdun.jobfinder.features.api.ApiFailure(
+                                                "NOT_FOUND", 404, "Вакансия не найдена"));
+        subscriptions.requireActive(vacancy.getEmployerId());
         return aiClient.getEmbedding(vacancy.toString());
     }
 }
