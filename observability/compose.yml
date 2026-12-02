@@ -74,7 +74,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: 'false'
       GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
       GF_PLUGINS_PREINSTALL_DISABLED: 'true'
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/comparison.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/services.json
       GF_SERVER_ROOT_URL: http://localhost:${JOBFINDER_HTTP_PORT:-8088}/monitoring/
       GF_SERVER_SERVE_FROM_SUB_PATH: 'true'
     volumes:

@@ -6,7 +6,7 @@
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
         <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
             <providers>
-                <pattern><pattern>{"instance":"${INSTANCE}"}</pattern></pattern>
+                <pattern><pattern>{"instance":"${INSTANCE}","service":"recruitment"}</pattern></pattern>
                 <timestamp>
                     <fieldName>timestamp</fieldName>
                 </timestamp>
@@ -42,7 +42,7 @@
 
         <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
             <providers>
-                <pattern><pattern>{"instance":"${INSTANCE}"}</pattern></pattern>
+                <pattern><pattern>{"instance":"${INSTANCE}","service":"recruitment"}</pattern></pattern>
                 <timestamp>
                     <fieldName>timestamp</fieldName>
                 </timestamp>

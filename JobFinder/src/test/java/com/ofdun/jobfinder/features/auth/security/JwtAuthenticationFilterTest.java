@@ -201,4 +201,18 @@ class JwtAuthenticationFilterTest {
         assertSame(failure, thrown);
         verify(chain).doFilter(request, response);
     }
+
+    @Test
+    void dependencyOutageReturns503InsteadOfAnonymousRequest() throws Exception {
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer signed-token");
+        when(provider.getAccountType("signed-token")).thenReturn(AccountType.APPLICANT);
+        when(provider.validateAccessToken("signed-token", AccountType.APPLICANT))
+                .thenThrow(
+                        new com.ofdun.jobfinder.features.api.ApiFailure(
+                                "SERVICE_UNAVAILABLE", 503, "Unavailable"));
+        filter.doFilter(request, response, chain);
+        assertEquals(503, response.getStatus());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(chain);
+    }
 }

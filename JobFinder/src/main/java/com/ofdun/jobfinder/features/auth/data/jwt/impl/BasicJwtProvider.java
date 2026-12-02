@@ -1,5 +1,6 @@
 package com.ofdun.jobfinder.features.auth.data.jwt.impl;
 
+import com.ofdun.jobfinder.features.api.ApiFailure;
 import com.ofdun.jobfinder.features.auth.domain.jwt.JwtProvider;
 import com.ofdun.jobfinder.features.auth.enums.AccountType;
 import com.ofdun.jobfinder.features.auth.mfa.AccountSecurity;
@@ -83,6 +84,9 @@ public class BasicJwtProvider implements JwtProvider {
             return getAccountType(token) == type
                     && accounts.sessionAllowed(
                             type, getUserId(token), claims.get("auth_stamp", String.class));
+        } catch (ApiFailure e) {
+            if (e.getStatus() >= 500) throw e;
+            return false;
         } catch (Exception e) {
             return false;
         }
@@ -115,6 +119,9 @@ public class BasicJwtProvider implements JwtProvider {
                     Jwts.parser().verifyWith(secret).build().parseSignedClaims(token).getPayload();
             var use = claims.get("token_use", String.class);
             return purpose.equals(use) || (allowLegacy && use == null);
+        } catch (ApiFailure e) {
+            if (e.getStatus() >= 500) throw e;
+            return false;
         } catch (RuntimeException ex) {
             return false;
         }

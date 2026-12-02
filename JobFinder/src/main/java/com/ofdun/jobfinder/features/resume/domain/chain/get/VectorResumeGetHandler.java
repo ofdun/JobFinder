@@ -6,10 +6,12 @@ import com.ofdun.jobfinder.features.resume.domain.repository.VectorResumeReposit
 import com.ofdun.jobfinder.features.resume.exception.ResumeNotFoundException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.distributed", havingValue = "false", matchIfMissing = true)
 public class VectorResumeGetHandler extends ResumeHandler {
     private final VectorResumeRepository resumeRepository;
 

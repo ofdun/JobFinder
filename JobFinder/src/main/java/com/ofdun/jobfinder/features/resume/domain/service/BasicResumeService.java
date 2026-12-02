@@ -19,11 +19,13 @@ import jakarta.validation.Valid;
 import java.util.Optional;
 import java.util.function.Function;
 import lombok.NonNull;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
+@ConditionalOnProperty(name = "app.distributed", havingValue = "false", matchIfMissing = true)
 public class BasicResumeService implements ResumeService {
 
     private final RelationalResumeRepository relationalResumeRepository;

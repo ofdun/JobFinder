@@ -9,10 +9,12 @@ import java.util.Collections;
 import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.distributed", havingValue = "false", matchIfMissing = true)
 public class BasicMatchingService implements MatchingService {
     private final VacancyRepository vacancyRepository;
     private final VectorResumeRepository vectorResumeRepository;

@@ -119,6 +119,8 @@ Frontend: TypeScript (React)
 ![Container диаграмма](./img/container.svg)
 ## Component диаграмма
 ![Component диаграмма](./img/component.svg)
+Разделение на Accounts, Recruitment и Matching, межсервисные контракты и команды запуска описаны в [документации сервисов](services.md).
+
 ## Code диаграммы
 ### UML диаграмма классов для модуля вакансий
 ![UML диаграмма классов для модуля вакансий](./img/vacancy.svg)
