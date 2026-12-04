@@ -22,3 +22,13 @@ tasks.assemble {
 tasks.clean {
     modules.forEach { dependsOn(gradle.includedBuild(it).task(":clean")) }
 }
+
+val spotlessApply by tasks.registering {
+    group = "formatting"
+    modules.forEach { dependsOn(gradle.includedBuild(it).task(":spotlessApply")) }
+}
+
+val spotlessCheck by tasks.registering {
+    group = "verification"
+    modules.forEach { dependsOn(gradle.includedBuild(it).task(":spotlessCheck")) }
+}

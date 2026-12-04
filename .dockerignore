@@ -18,3 +18,8 @@ JobFinder/build/libs/*
 
 **/results
 .ci-*
+
+!JobFinder-services/
+!JobFinder-services/*/build/
+!JobFinder-services/*/build/install/
+!JobFinder-services/*/build/install/**

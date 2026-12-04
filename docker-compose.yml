@@ -82,25 +82,30 @@ services:
       APP_DEPLOYMENT: main
       APP_READ_ONLY: 'false'
       DB_HOST: postgres
-      DB_USER: user
-      SPRING_FLYWAY_ENABLED: 'true'
+      DB_USER: recruitment_writer
+      SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/main-primary/jobfinder.log
-      DB_PASSWORD: password
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '20'
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: main
+      DB_PASSWORD_FILE: /run/secrets/recruitment_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: main-accounts-primary:9090,main-accounts-read-1:9090,main-accounts-read-2:9090
+      ACCOUNTS_WRITE_TARGET: main-accounts-primary:9090
+      MATCHING_READ_TARGETS: main-matching-primary:9090,main-matching-read-1:9090,main-matching-read-2:9090
+      MATCHING_WRITE_TARGET: main-matching-primary:9090
     depends_on:
+      database-access:
+        condition: service_completed_successfully
       redis:
         condition: service_started
-      postgres:
+      main-accounts-primary:
         condition: service_healthy
-      qdrant:
-        condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -113,6 +118,10 @@ services:
       retries: 12
     ports:
     - 127.0.0.1:8080:8080
+    secrets:
+    - recruitment_writer_password
+    - service_token
+    - rabbitmq_password
   frontend:
     build:
       context: .
@@ -186,26 +195,29 @@ services:
       APP_DEPLOYMENT: main
       APP_READ_ONLY: 'true'
       DB_HOST: postgres
-      DB_USER: jobfinder_reader
+      DB_USER: recruitment_reader
       SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/main-read-1/jobfinder.log
-      DB_PASSWORD_FILE: /run/secrets/reader_password
+      DB_PASSWORD_FILE: /run/secrets/recruitment_reader_password
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: main
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: main-accounts-read-1:9090,main-accounts-primary:9090,main-accounts-read-2:9090
+      ACCOUNTS_WRITE_TARGET: main-accounts-primary:9090
+      MATCHING_READ_TARGETS: main-matching-read-1:9090,main-matching-primary:9090,main-matching-read-2:9090
+      MATCHING_WRITE_TARGET: main-matching-primary:9090
     depends_on:
-      redis:
-        condition: service_started
-      postgres:
-        condition: service_healthy
       database-access:
         condition: service_completed_successfully
-      qdrant:
+      redis:
         condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
+      main-accounts-primary:
+        condition: service_healthy
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -217,7 +229,9 @@ services:
       start_period: 90s
       retries: 12
     secrets:
-    - reader_password
+    - recruitment_reader_password
+    - service_token
+    - rabbitmq_password
   backend-read-2:
     build:
       context: .
@@ -238,26 +252,29 @@ services:
       APP_DEPLOYMENT: main
       APP_READ_ONLY: 'true'
       DB_HOST: postgres
-      DB_USER: jobfinder_reader
+      DB_USER: recruitment_reader
       SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/main-read-2/jobfinder.log
-      DB_PASSWORD_FILE: /run/secrets/reader_password
+      DB_PASSWORD_FILE: /run/secrets/recruitment_reader_password
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: main
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: main-accounts-read-2:9090,main-accounts-primary:9090,main-accounts-read-1:9090
+      ACCOUNTS_WRITE_TARGET: main-accounts-primary:9090
+      MATCHING_READ_TARGETS: main-matching-read-2:9090,main-matching-primary:9090,main-matching-read-1:9090
+      MATCHING_WRITE_TARGET: main-matching-primary:9090
     depends_on:
-      redis:
-        condition: service_started
-      postgres:
-        condition: service_healthy
       database-access:
         condition: service_completed_successfully
-      qdrant:
+      redis:
         condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
+      main-accounts-primary:
+        condition: service_healthy
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -269,7 +286,9 @@ services:
       start_period: 90s
       retries: 12
     secrets:
-    - reader_password
+    - recruitment_reader_password
+    - service_token
+    - rabbitmq_password
   mirror-backend:
     build:
       context: .
@@ -290,29 +309,32 @@ services:
       APP_DEPLOYMENT: mirror
       APP_READ_ONLY: 'false'
       DB_HOST: postgres
-      DB_USER: user
+      DB_USER: recruitment_writer
       SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/mirror-primary/jobfinder.log
-      DB_PASSWORD: password
       SPRINGDOC_SWAGGER_UI_URL: /mirror/api/v2/openapi.yml
       SPRINGDOC_SWAGGER_UI_CONFIG_URL: /mirror/v3/api-docs/swagger-config
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '20'
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: mirror
+      DB_PASSWORD_FILE: /run/secrets/recruitment_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: mirror-accounts-primary:9090,mirror-accounts-read-1:9090,mirror-accounts-read-2:9090
+      ACCOUNTS_WRITE_TARGET: mirror-accounts-primary:9090
+      MATCHING_READ_TARGETS: mirror-matching-primary:9090,mirror-matching-read-1:9090,mirror-matching-read-2:9090
+      MATCHING_WRITE_TARGET: mirror-matching-primary:9090
     depends_on:
-      redis:
-        condition: service_started
-      postgres:
-        condition: service_healthy
       database-access:
         condition: service_completed_successfully
-      qdrant:
+      redis:
         condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
+      mirror-accounts-primary:
+        condition: service_healthy
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -323,6 +345,10 @@ services:
       timeout: 5s
       start_period: 90s
       retries: 12
+    secrets:
+    - recruitment_writer_password
+    - service_token
+    - rabbitmq_password
   mirror-read-1:
     build:
       context: .
@@ -343,28 +369,33 @@ services:
       APP_DEPLOYMENT: mirror
       APP_READ_ONLY: 'true'
       DB_HOST: postgres-replica
-      DB_USER: jobfinder_reader
+      DB_USER: recruitment_reader
       SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/mirror-read-1/jobfinder.log
-      DB_PASSWORD_FILE: /run/secrets/reader_password
+      DB_PASSWORD_FILE: /run/secrets/recruitment_reader_password
       SPRINGDOC_SWAGGER_UI_URL: /mirror/api/v2/openapi.yml
       SPRINGDOC_SWAGGER_UI_CONFIG_URL: /mirror/v3/api-docs/swagger-config
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: mirror
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: mirror-accounts-read-1:9090,mirror-accounts-primary:9090,mirror-accounts-read-2:9090
+      ACCOUNTS_WRITE_TARGET: mirror-accounts-primary:9090
+      MATCHING_READ_TARGETS: mirror-matching-read-1:9090,mirror-matching-primary:9090,mirror-matching-read-2:9090
+      MATCHING_WRITE_TARGET: mirror-matching-primary:9090
     depends_on:
-      redis:
-        condition: service_started
-      postgres-replica:
-        condition: service_healthy
       database-access:
         condition: service_completed_successfully
-      qdrant:
+      redis:
         condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
+      mirror-accounts-primary:
+        condition: service_healthy
+      postgres-replica:
+        condition: service_healthy
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -376,7 +407,9 @@ services:
       start_period: 90s
       retries: 12
     secrets:
-    - reader_password
+    - recruitment_reader_password
+    - service_token
+    - rabbitmq_password
   mirror-read-2:
     build:
       context: .
@@ -397,28 +430,33 @@ services:
       APP_DEPLOYMENT: mirror
       APP_READ_ONLY: 'true'
       DB_HOST: postgres-replica
-      DB_USER: jobfinder_reader
+      DB_USER: recruitment_reader
       SPRING_FLYWAY_ENABLED: 'false'
       LOGGING_FILE_NAME: /logs/mirror-read-2/jobfinder.log
-      DB_PASSWORD_FILE: /run/secrets/reader_password
+      DB_PASSWORD_FILE: /run/secrets/recruitment_reader_password
       SPRINGDOC_SWAGGER_UI_URL: /mirror/api/v2/openapi.yml
       SPRINGDOC_SWAGGER_UI_CONFIG_URL: /mirror/v3/api-docs/swagger-config
       LOGGING_LEVEL_COM_OFDUN_JOBFINDER_COMMON_LOGGING: DEBUG
+      APP_DISTRIBUTED: 'true'
+      SERVICE_NAME: recruitment
+      DEPLOYMENT: mirror
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JAVA_TOOL_OPTIONS: -Xms48m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:ActiveProcessorCount=2
+      ACCOUNTS_READ_TARGETS: mirror-accounts-read-2:9090,mirror-accounts-primary:9090,mirror-accounts-read-1:9090
+      ACCOUNTS_WRITE_TARGET: mirror-accounts-primary:9090
+      MATCHING_READ_TARGETS: mirror-matching-read-2:9090,mirror-matching-primary:9090,mirror-matching-read-1:9090
+      MATCHING_WRITE_TARGET: mirror-matching-primary:9090
     depends_on:
-      redis:
-        condition: service_started
-      postgres-replica:
-        condition: service_healthy
       database-access:
         condition: service_completed_successfully
-      qdrant:
+      redis:
         condition: service_started
-      ollama:
-        condition: service_started
-      mongodb:
-        condition: service_started
-      otel-collector:
-        condition: service_started
+      mirror-accounts-primary:
+        condition: service_healthy
+      postgres-replica:
+        condition: service_healthy
     volumes:
     - backend_logs:/logs
     healthcheck:
@@ -430,23 +468,32 @@ services:
       start_period: 90s
       retries: 12
     secrets:
-    - reader_password
+    - recruitment_reader_password
+    - service_token
+    - rabbitmq_password
   database-access:
     image: postgres:15
-    entrypoint:
-    - sh
-    - /access.sh
+    restart: 'no'
     environment:
       POSTGRES_PASSWORD: password
+    command:
+    - sh
+    - /access.sh
+    volumes:
+    - ./docker/postgres/access.sql:/access.sql:ro
+    - ./docker/postgres/access.sh:/access.sh:ro
     secrets:
     - reader_password
     - replication_password
-    volumes:
-    - ./docker/postgres/access.sh:/access.sh:ro
-    - ./docker/postgres/access.sql:/access.sql:ro
+    - recruitment_writer_password
+    - recruitment_reader_password
+    - accounts_writer_password
+    - accounts_reader_password
+    - matching_writer_password
+    - matching_reader_password
     depends_on:
-      backend:
-        condition: service_healthy
+      database-migrations:
+        condition: service_completed_successfully
   postgres-replica:
     image: postgres:15
     restart: unless-stopped
@@ -492,6 +539,547 @@ services:
     command:
     - run
     - /scripts/load-gateway.k6.js
+  main-accounts-primary:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: main-accounts-primary
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'false'
+      DB_HOST: postgres
+      DB_USER: accounts_writer
+      DB_PASSWORD_FILE: /run/secrets/accounts_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-accounts-primary/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_writer_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  main-accounts-read-1:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: main-accounts-read-1
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres
+      DB_USER: accounts_reader
+      DB_PASSWORD_FILE: /run/secrets/accounts_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-accounts-read-1/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_reader_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  main-accounts-read-2:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: main-accounts-read-2
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres
+      DB_USER: accounts_reader
+      DB_PASSWORD_FILE: /run/secrets/accounts_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-accounts-read-2/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_reader_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  mirror-accounts-primary:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: mirror-accounts-primary
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'false'
+      DB_HOST: postgres
+      DB_USER: accounts_writer
+      DB_PASSWORD_FILE: /run/secrets/accounts_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-accounts-primary/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_writer_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  mirror-accounts-read-1:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: mirror-accounts-read-1
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres-replica
+      DB_USER: accounts_reader
+      DB_PASSWORD_FILE: /run/secrets/accounts_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-accounts-read-1/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_reader_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      postgres-replica:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  mirror-accounts-read-2:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: accounts
+    image: jobfinder-accounts:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: accounts
+      APP_INSTANCE: mirror-accounts-read-2
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres-replica
+      DB_USER: accounts_reader
+      DB_PASSWORD_FILE: /run/secrets/accounts_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-accounts-read-2/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    secrets:
+    - accounts_reader_password
+    - service_token
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      postgres-replica:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    env_file:
+    - ./JobFinder/.env
+  main-matching-primary:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: main-matching-primary
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'false'
+      DB_HOST: postgres
+      DB_USER: matching_writer
+      DB_PASSWORD_FILE: /run/secrets/matching_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-matching-primary/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_writer_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  main-matching-read-1:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: main-matching-read-1
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres
+      DB_USER: matching_reader
+      DB_PASSWORD_FILE: /run/secrets/matching_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-matching-read-1/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_reader_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  main-matching-read-2:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: main-matching-read-2
+      DEPLOYMENT: main
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres
+      DB_USER: matching_reader
+      DB_PASSWORD_FILE: /run/secrets/matching_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/main-matching-read-2/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_reader_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  mirror-matching-primary:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: mirror-matching-primary
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'false'
+      DB_HOST: postgres
+      DB_USER: matching_writer
+      DB_PASSWORD_FILE: /run/secrets/matching_writer_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-matching-primary/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_writer_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  mirror-matching-read-1:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: mirror-matching-read-1
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres-replica
+      DB_USER: matching_reader
+      DB_PASSWORD_FILE: /run/secrets/matching_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-matching-read-1/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_reader_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      postgres-replica:
+        condition: service_healthy
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  mirror-matching-read-2:
+    build:
+      context: .
+      dockerfile: docker/services/Dockerfile
+      args:
+        SERVICE: matching
+    image: jobfinder-matching:local
+    restart: unless-stopped
+    mem_limit: 240m
+    environment:
+      SERVICE_NAME: matching
+      APP_INSTANCE: mirror-matching-read-2
+      DEPLOYMENT: mirror
+      APP_READ_ONLY: 'true'
+      DB_HOST: postgres-replica
+      DB_USER: matching_reader
+      DB_PASSWORD_FILE: /run/secrets/matching_reader_password
+      SERVICE_TOKEN_FILE: /run/secrets/service_token
+      SERVICE_LOG_FILE: /logs/mirror-matching-read-2/jobfinder.log
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+    secrets:
+    - matching_reader_password
+    - service_token
+    - rabbitmq_password
+    depends_on:
+      database-access:
+        condition: service_completed_successfully
+      postgres-replica:
+        condition: service_healthy
+    volumes:
+    - backend_logs:/logs
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:9000/ready
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+  rabbitmq:
+    image: rabbitmq:4.2.9-management
+    restart: unless-stopped
+    mem_limit: 384m
+    hostname: rabbitmq
+    entrypoint:
+    - sh
+    - -c
+    - export RABBITMQ_DEFAULT_PASS=$$(cat /run/secrets/rabbitmq_password); exec docker-entrypoint.sh
+      rabbitmq-server
+    environment:
+      RABBITMQ_DEFAULT_USER: jobfinder
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: +S 2:2 +sbwt none
+    secrets:
+    - rabbitmq_password
+    volumes:
+    - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test:
+      - CMD
+      - rabbitmq-diagnostics
+      - -q
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  database-migrations:
+    image: jobfinder-backend:local
+    restart: 'no'
+    entrypoint:
+    - java
+    - -Dloader.main=com.ofdun.jobfinder.services.DatabaseMigrations
+    - -cp
+    - /app/jobfinder.jar
+    - org.springframework.boot.loader.launch.PropertiesLauncher
+    environment:
+      DB_USER: user
+      DB_PASSWORD: password
+    depends_on:
+      postgres:
+        condition: service_healthy
 secrets:
   admin_htpasswd:
     file: ./.local/gateway/admin.htpasswd
@@ -499,6 +1087,22 @@ secrets:
     file: ./.local/database/reader_password
   replication_password:
     file: ./.local/database/replication_password
+  recruitment_writer_password:
+    file: ./.local/database/recruitment_writer_password
+  recruitment_reader_password:
+    file: ./.local/database/recruitment_reader_password
+  accounts_writer_password:
+    file: ./.local/database/accounts_writer_password
+  accounts_reader_password:
+    file: ./.local/database/accounts_reader_password
+  matching_writer_password:
+    file: ./.local/database/matching_writer_password
+  matching_reader_password:
+    file: ./.local/database/matching_reader_password
+  service_token:
+    file: ./.local/database/service_token
+  rabbitmq_password:
+    file: ./.local/database/rabbitmq_password
 volumes:
   mongodb_data: null
   ollama_data: null
@@ -508,3 +1112,4 @@ volumes:
   backend_logs: null
   frontend_node_modules: null
   postgres_replica_data: null
+  rabbitmq_data: null

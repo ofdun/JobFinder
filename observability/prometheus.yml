@@ -8,29 +8,110 @@ scrape_configs:
     - backend:8080
     labels:
       instance: main-primary
+      service: recruitment
       deployment: main
   - targets:
     - backend-read-1:8081
     labels:
       instance: main-read-1
+      service: recruitment
       deployment: main
   - targets:
     - backend-read-2:8082
     labels:
       instance: main-read-2
+      service: recruitment
       deployment: main
   - targets:
     - mirror-backend:8090
     labels:
       instance: mirror-primary
+      service: recruitment
       deployment: mirror
   - targets:
     - mirror-read-1:8091
     labels:
       instance: mirror-read-1
+      service: recruitment
       deployment: mirror
   - targets:
     - mirror-read-2:8092
     labels:
       instance: mirror-read-2
+      service: recruitment
+      deployment: mirror
+- job_name: jobfinder-services
+  metrics_path: /metrics
+  static_configs:
+  - targets:
+    - main-accounts-primary:9000
+    labels:
+      instance: main-accounts-primary
+      service: accounts
+      deployment: main
+  - targets:
+    - main-accounts-read-1:9000
+    labels:
+      instance: main-accounts-read-1
+      service: accounts
+      deployment: main
+  - targets:
+    - main-accounts-read-2:9000
+    labels:
+      instance: main-accounts-read-2
+      service: accounts
+      deployment: main
+  - targets:
+    - mirror-accounts-primary:9000
+    labels:
+      instance: mirror-accounts-primary
+      service: accounts
+      deployment: mirror
+  - targets:
+    - mirror-accounts-read-1:9000
+    labels:
+      instance: mirror-accounts-read-1
+      service: accounts
+      deployment: mirror
+  - targets:
+    - mirror-accounts-read-2:9000
+    labels:
+      instance: mirror-accounts-read-2
+      service: accounts
+      deployment: mirror
+  - targets:
+    - main-matching-primary:9000
+    labels:
+      instance: main-matching-primary
+      service: matching
+      deployment: main
+  - targets:
+    - main-matching-read-1:9000
+    labels:
+      instance: main-matching-read-1
+      service: matching
+      deployment: main
+  - targets:
+    - main-matching-read-2:9000
+    labels:
+      instance: main-matching-read-2
+      service: matching
+      deployment: main
+  - targets:
+    - mirror-matching-primary:9000
+    labels:
+      instance: mirror-matching-primary
+      service: matching
+      deployment: mirror
+  - targets:
+    - mirror-matching-read-1:9000
+    labels:
+      instance: mirror-matching-read-1
+      service: matching
+      deployment: mirror
+  - targets:
+    - mirror-matching-read-2:9000
+    labels:
+      instance: mirror-matching-read-2
+      service: matching
       deployment: mirror

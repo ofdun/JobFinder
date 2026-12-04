@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package jobfinder.internal.v1;
+
+option java_package = "com.ofdun.jobfinder.contracts";
+option java_multiple_files = true;
+
+service Accounts {
+  rpc FindAccount(AccountLookup) returns (AccountResult);
+  rpc CreateAccount(AccountWrite) returns (Account);
+  rpc UpdateAccount(AccountWrite) returns (Account);
+  rpc DeleteAccount(AccountDelete) returns (DeleteResult);
+  rpc Login(LoginCommand) returns (Tokens);
+  rpc Refresh(TokenCommand) returns (Tokens);
+  rpc Logout(TokenCommand) returns (DeleteResult);
+}
+
+enum AccountRole {
+  ACCOUNT_ROLE_UNSPECIFIED = 0;
+  APPLICANT = 1;
+  EMPLOYER = 2;
+}
+
+message Account {
+  int64 id = 1;
+  AccountRole role = 2;
+  string name = 3;
+  string email = 4;
+  string password_hash = 5;
+  optional string address = 6;
+  optional string phone_number = 7;
+  optional string description = 8;
+  optional string website_link = 9;
+  int64 location_id = 10;
+}
+
+message AccountLookup {
+  AccountRole role = 1;
+
+  oneof key {
+    int64 id = 2;
+    string email = 3;
+  }
+}
+
+message AccountResult {
+  optional Account account = 1;
+}
+
+message AccountWrite {
+  Account account = 1;
+  string request_id = 2;
+}
+
+message AccountDelete {
+  AccountRole role = 1;
+  int64 id = 2;
+  string request_id = 3;
+}
+
+message DeleteResult {
+  bool deleted = 1;
+}
+
+message LoginCommand {
+  AccountRole role = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message TokenCommand {
+  AccountRole role = 1;
+  string refresh_token = 2;
+}
+
+message Tokens {
+  string access_token = 1;
+  string refresh_token = 2;
+}
+
+service Matching {
+  rpc FindCandidates(MatchQuery) returns (MatchResults);
+}
+
+message MatchQuery {
+  int64 vacancy_id = 1;
+  string vacancy_text = 2;
+  int32 limit = 3;
+}
+
+message Match {
+  int64 resume_id = 1;
+  float score = 2;
+}
+
+message MatchResults {
+  repeated Match items = 1;
+}
+
+message ResumeChanged {
+  string event_id = 1;
+  int64 resume_id = 2;
+  int64 version = 3;
+  bool deleted = 4;
+  string text = 5;
+  string trace_parent = 6;
+}

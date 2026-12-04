@@ -223,4 +223,28 @@ class BasicJwtProviderTest {
         assertFalse(provider.validateAccessToken(access, AccountType.APPLICANT));
         assertFalse(provider.validateRefreshToken(refresh, AccountType.APPLICANT));
     }
+
+    @Test
+    void accountServiceOutagePropagatesForBothTokenPurposes() {
+        var accounts = accounts();
+        var provider = new BasicJwtProvider(SECRET, 60000L, 300000L, accounts);
+        var access = provider.generateAccessToken(AccountType.APPLICANT, 42L);
+        var refresh = provider.generateRefreshToken(AccountType.APPLICANT, 42L);
+        when(accounts.sessionAllowed(any(), anyLong(), any()))
+                .thenThrow(
+                        new com.ofdun.jobfinder.features.api.ApiFailure(
+                                "SERVICE_UNAVAILABLE", 503, "Unavailable"));
+        assertEquals(
+                503,
+                assertThrows(
+                                com.ofdun.jobfinder.features.api.ApiFailure.class,
+                                () -> provider.validateAccessToken(access, AccountType.APPLICANT))
+                        .getStatus());
+        assertEquals(
+                503,
+                assertThrows(
+                                com.ofdun.jobfinder.features.api.ApiFailure.class,
+                                () -> provider.validateRefreshToken(refresh, AccountType.APPLICANT))
+                        .getStatus());
+    }
 }

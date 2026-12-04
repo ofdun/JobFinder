@@ -11,10 +11,12 @@ import io.qdrant.client.grpc.Points;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.distributed", havingValue = "false", matchIfMissing = true)
 public class QdrantResumeRepository implements VectorResumeRepository {
     private final VectorClient client;
 

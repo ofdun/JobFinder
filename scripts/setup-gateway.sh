@@ -10,7 +10,7 @@ if ! grep -q '^AUTH_ENCRYPTION_KEY=.' JobFinder/.env; then
     printf '\nAUTH_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> JobFinder/.env
 fi
 mkdir -p .local/gateway .local/database
-for name in reader_password replication_password; do
+for name in reader_password replication_password recruitment_writer_password recruitment_reader_password accounts_writer_password accounts_reader_password matching_writer_password matching_reader_password service_token rabbitmq_password; do
     if [ ! -s ".local/database/$name" ]; then openssl rand -hex 32 > ".local/database/$name"; fi
 done
 if [ -s .local/gateway/admin.htpasswd ]; then

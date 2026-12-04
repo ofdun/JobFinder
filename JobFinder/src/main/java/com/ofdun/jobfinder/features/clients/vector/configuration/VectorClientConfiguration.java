@@ -9,12 +9,14 @@ import io.qdrant.client.grpc.Collections.VectorParams;
 import java.util.concurrent.ExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(QdrantClientProperties.class)
+@ConditionalOnProperty(name = "app.distributed", havingValue = "false", matchIfMissing = true)
 public class VectorClientConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(VectorClientConfiguration.class);

@@ -32,6 +32,7 @@ repositories {
 }
 
 dependencies {
+    implementation("com.ofdun.services:runtime:1.0.0") { exclude(group = "org.slf4j", module = "slf4j-simple") }
     implementation("dev.samstevens.totp:totp:1.7.1")
     testImplementation("io.cucumber:cucumber-java:7.34.2")
     testImplementation("io.cucumber:cucumber-spring:7.34.2")

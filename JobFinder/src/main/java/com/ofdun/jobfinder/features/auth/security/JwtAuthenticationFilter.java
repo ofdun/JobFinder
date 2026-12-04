@@ -1,5 +1,6 @@
 package com.ofdun.jobfinder.features.auth.security;
 
+import com.ofdun.jobfinder.features.api.ApiFailure;
 import com.ofdun.jobfinder.features.auth.domain.jwt.JwtProvider;
 import com.ofdun.jobfinder.features.auth.enums.AccountType;
 import jakarta.servlet.FilterChain;
@@ -62,6 +63,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(authentication);
             request.setAttribute(ATTR_ACTOR_ID, userId);
             request.setAttribute(ATTR_ACTOR_ROLE, accountType.name().toLowerCase());
+        } catch (ApiFailure failure) {
+            SecurityContextHolder.clearContext();
+            request.removeAttribute(ATTR_ACTOR_ID);
+            request.removeAttribute(ATTR_ACTOR_ROLE);
+            if (failure.getStatus() >= 500) {
+                response.setStatus(503);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter()
+                        .write(
+                                "{\"code\":503,\"description\":\"Service temporarily"
+                                        + " unavailable\"}");
+                return;
+            }
         } catch (Exception ignored) {
             SecurityContextHolder.clearContext();
             request.removeAttribute(ATTR_ACTOR_ID);
